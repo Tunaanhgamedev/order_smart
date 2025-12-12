@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Kênh Quản Lý Đơn Hàng</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <meta http-equiv="refresh" content="30">
+
+    <style>
+        body { background-color: #f0f2f5; }
+        .blink { animation: blinker 1.5s linear infinite; }
+        @keyframes blinker { 50% { opacity: 0; } }
+        .status-badge { font-size: 0.9rem; padding: 8px 12px; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-dark mb-4 shadow">
+        <div class="container-fluid px-4">
+            <span class="navbar-brand fw-bold">
+                <i class="fas fa-boxes me-2"></i> KÊNH XỬ LÝ ĐƠN HÀNG
+            </span>
+            
+            <div class="d-flex align-items-center text-white">
+                
+                <span class="me-3 d-none d-md-inline">
+                    <i class="fas fa-user-tag me-1"></i> 
+                    Xin chào, <span th:text="${session.currentUser.fullName}" class="fw-bold text-warning">User</span>
+                </span>
+
+                <a th:if="${session.currentUser.role == 'ADMIN'}" 
+                   href="/admin" 
+                   class="btn btn-warning btn-sm fw-bold me-2 text-dark">
+                    <i class="fas fa-arrow-left me-1"></i> Quay lại
+                </a>
+                <a href="/logout" class="btn btn-outline-light btn-sm">Đăng xuất</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid px-4">
+        
+        <div class="card shadow border-0">
+            <div class="card-header bg-white py-3">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold text-primary">
+                        <i class="fas fa-clipboard-list me-2"></i> DANH SÁCH ĐƠN HÀNG
+                    </h5>
+                    <button onclick="location.reload()" class="btn btn-sm btn-primary">
+                        <i class="fas fa-sync-alt me-1"></i> Làm mới
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover table-bordered mb-0 align-middle">
+                        <thead class="table-light text-uppercase small">
+                            <tr class="text-center">
+                                <th style="width: 5%">ID</th>
+                                <th style="width: 15%">Khách Hàng</th>
+                                <th style="width: 15%">Tổng Tiền</th>
+                                <th style="width: 15%">Thời Gian</th>
+                                <th style="width: 15%">Trạng Thái</th>
+                                <th style="width: 35%">Hành Động</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="order : ${orders}">
+                                <td th:text="'#' + ${order.id}" class="text-center fw-bold"></td>
+                                <td th:text="${order.customerName}" class="fw-bold text-secondary"></td>
+                                <td class="text-end fw-bold text-danger pe-3" 
+                                    th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'COMMA')} + ' đ'">
+                                </td>
+                                <td th:text="${#dates.format(order.orderDate, 'dd/MM/yyyy HH:mm')}" class="text-center text-muted small"></td>
+                                
+                                <td class="text-center">
+                                    <span th:if="${order.status == 'PENDING'}" class="badge bg-danger status-badge blink">ĐƠN MỚI</span>
+                                    <span th:if="${order.status == 'PROCESSING'}" class="badge bg-primary status-badge">ĐANG GIAO</span>
+                                    <span th:if="${order.status == 'DONE'}" class="badge bg-success status-badge">HOÀN TẤT</span>
+                                    <span th:if="${order.status == 'CANCELLED'}" class="badge bg-secondary status-badge">ĐÃ HỦY</span>
+                                </td>
+
+                                <td class="text-center py-3">
+                                    <div th:if="${order.status == 'PENDING'}">
+                                        <a th:href="@{/staff/confirm/{id}(id=${order.id})}" class="btn btn-primary btn-sm fw-bold me-2 shadow-sm">
+                                            <i class="fas fa-box me-1"></i> Đóng Gói
+                                        </a>
+                                        <a th:href="@{/order/cancel/{id}(id=${order.id})}" class="btn btn-outline-secondary btn-sm"
+                                           onclick="return confirm('Hủy đơn này?')"><i class="fas fa-times"></i> Hủy</a>
+                                    </div>
+                                    
+                                    <div th:if="${order.status == 'PROCESSING'}">
+                                        <a th:href="@{/staff/finish/{id}(id=${order.id})}" class="btn btn-success btn-sm fw-bold shadow-sm"
+                                           onclick="return confirm('Đã thu tiền?')">
+                                            <i class="fas fa-hand-holding-usd me-1"></i> Thu Tiền
+                                        </a>
+                                    </div>
+                                    
+                                    <div th:if="${order.status == 'DONE'}" class="text-success fw-bold small">
+                                        <i class="fas fa-check-double"></i> Xong
+                                    </div>
+                                    
+                                    <div th:if="${order.status == 'CANCELLED'}" class="text-muted small">Đã hủy</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <div th:if="${orders.empty}" class="card-body text-center py-5">
+                <p class="text-muted">Chưa có đơn hàng nào.</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
